@@ -1,2 +1,7 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# The monitor is bash, run on the server. It is often deployed by copying from a
+# Windows working tree, so CRLF here means "bad interpreter" there. Force LF.
+*.sh   text eol=lf
+*.conf text eol=lf

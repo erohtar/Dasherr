@@ -1,3 +1,10 @@
 releases
 settings.json
 *.ahk
+
+# Credentials for server-side widgets - never commit, never ship in a release
+www/include/secrets.php
+
+# Monitor: the real config holds notification tokens; data/ is runtime state
+monitor/uptime.conf
+monitor/data/

@@ -1,0 +1,56 @@
+# =============================================================================
+#  uptime.conf  --  the only file you normally need to edit
+# =============================================================================
+#  Copy this to uptime.conf and edit. uptime.conf is gitignored because it holds
+#  notification tokens - keep it chmod 600, and keep this whole directory out of
+#  your webserver's document root.
+# =============================================================================
+
+# ---- CHECK TARGETS ----------------------------------------------------------
+# Format: "name|type|spec|interval_seconds|fails_before_alert"
+#   name   : short id, used in filenames + alerts. Keep it [a-z0-9_-].
+#            This is also what a Dasherr tile's "monitor" key must match.
+#   type   : http | tcp | ping        (see lib/checks.sh to add more)
+#   spec   : http -> full URL         e.g. https://example.com
+#            tcp  -> host:port        e.g. example.com:443
+#            ping -> hostname         e.g. 192.168.1.1
+#   interval_seconds   : minimum seconds between checks of this target
+#   fails_before_alert : consecutive failures required before a DOWN alert
+#
+TARGETS=(
+  "my-service|http|http://localhost:8080/|180|3"
+  "internet|http|https://www.cloudflare.com|60|2"
+)
+
+# ---- NOTIFICATION CHANNELS --------------------------------------------------
+# List the channels to fire on state changes. To add a channel "foo":
+#   1. add  foo  to this array
+#   2. add  notify_foo() { ... }  to lib/notify.sh
+# Leave the array empty to run without any notifications.
+NOTIFY_CHANNELS=(telegram)
+
+# Telegram. Both may instead be supplied as environment variables of the same
+# name, which is usually easier under Docker. Empty values simply disable the
+# channel rather than erroring.
+TELEGRAM_BOT_TOKEN=""
+TELEGRAM_CHAT_ID=""
+
+# ---- PATHS ------------------------------------------------------------------
+# Where status.json is written. Must be somewhere your webserver serves, and
+# Dasherr's "uptimeStatus" page setting must point at the matching URL.
+# Defaults to Dasherr's own www/uptime/ if left unset.
+#WEB_DIR="/path/to/webroot/uptime"
+
+# Where state and the CSV history live. Defaults to ./data inside this
+# directory. Point it outside the checkout if you deploy by replacing the
+# checkout, so an update cannot wipe your history.
+#UPTIME_DATA_DIR="/var/lib/dasherr-uptime"
+
+# Only used when WEB_DIR does not exist - handy when smoke-testing from a
+# machine that mounts the server over a network share.
+#WEB_DIR_ALT=""
+
+# ---- BEHAVIOUR --------------------------------------------------------------
+HTTP_TIMEOUT=10          # seconds, applies to http/tcp checks
+RETENTION_MONTHS=3       # monthly log CSVs older than this get pruned
+HOSTNAME_LABEL="server"  # shown in alert messages
