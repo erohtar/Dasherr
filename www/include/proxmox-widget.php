@@ -1,51 +1,62 @@
 <?php
-header("Content-Type: application/json");
+/*
+ * proxmox-widget.php - node, guest and storage usage from one Proxmox VE node.
+ *
+ * URL and token come from secrets.php, see widget_proxy.php. The node name is
+ * not a secret, so it comes from the widget's settings.
+ *
+ * The token needs Sys.Audit, VM.Audit, Datastore.Audit and Pool.Audit.
+ */
 
-// Get input JSON from POST request
-$requestBody = file_get_contents("php://input");
-$data = json_decode($requestBody, true);
+require_once __DIR__ . '/widget_proxy.php';
 
-// Check if required parameters are provided
-if (!isset($data['url'], $data['token'], $data['node'])) {
-    echo json_encode(["error" => "Missing required parameters"]);
-    http_response_code(400);
-    exit;
+$conf = wp_secret('proxmox', array('url', 'token'));
+
+//goes into the URL path, so it must look like a hostname and nothing else
+$node = isset($_POST['node']) && is_string($_POST['node']) ? $_POST['node'] : '';
+if (!preg_match('/^[A-Za-z0-9][A-Za-z0-9-]{0,62}$/D', $node)) {
+	wp_fail(400, 'Missing or invalid node name.');
 }
 
-$url = rtrim($data['url'], '/');
-$token = $data['token'];
-$node = $data['node'];
+$base   = '/api2/json/nodes/' . $node;
+$header = 'Authorization: PVEAPIToken=' . $conf['token'];
 
-// Proxmox API endpoints
-$endpoints = [
-    "node" => "$url/api2/json/nodes/$node/status",
-    "qemu" => "$url/api2/json/nodes/$node/qemu",
-    "lxc" => "$url/api2/json/nodes/$node/lxc",
-    "storage" => "$url/api2/json/nodes/$node/storage"
-];
+$status = wp_get($conf, $base . '/status', $header);
+$memory = isset($status['memory']) && is_array($status['memory']) ? $status['memory'] : array();
 
-$results = [];
-
-// Fetch data from each endpoint
-foreach ($endpoints as $key => $apiUrl) {
-    $ch = curl_init($apiUrl);
-    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-    curl_setopt($ch, CURLOPT_HTTPHEADER, [
-        "Authorization: PVEAPIToken=$token",
-        "Content-Type: application/json"
-    ]);
-
-    $response = curl_exec($ch);
-    $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    $error = curl_error($ch);
-    curl_close($ch);
-
-    if ($httpCode == 200) {
-        $results[$key] = json_decode($response, true)['data'] ?? ["error" => "Invalid JSON response"];
-    } else {
-        $results[$key] = ["error" => "Failed to fetch $key (HTTP $httpCode, $error)"];
-    }
+$guests = array();
+foreach (array('qemu', 'lxc') as $type) {
+	foreach (wp_get($conf, $base . '/' . $type, $header) as $g) {
+		$guests[] = array(
+			'id'     => (int) wp_num($g, 'vmid'),
+			'name'   => wp_str($g, 'name'),
+			'type'   => $type,
+			'status' => wp_str($g, 'status'),
+			'cpu'    => wp_num($g, 'cpu'),      //fraction, 0 to 1
+			'mem'    => wp_num($g, 'mem'),      //bytes
+			'maxmem' => wp_num($g, 'maxmem')
+		);
+	}
 }
+usort($guests, function ($a, $b) { return $a['id'] - $b['id']; });
 
-echo json_encode($results, JSON_PRETTY_PRINT);
-?>
+$storage = array();
+foreach (wp_get($conf, $base . '/storage', $header) as $s) {
+	$storage[] = array(
+		'name'  => wp_str($s, 'storage'),
+		'used'  => wp_num($s, 'used'),
+		'total' => wp_num($s, 'total')
+	);
+}
+usort($storage, function ($a, $b) { return strcmp((string) $a['name'], (string) $b['name']); });
+
+echo json_encode(array(
+	'ok'      => true,
+	'node'    => array(
+		'cpu'    => wp_num($status, 'cpu'),
+		'mem'    => wp_num($memory, 'used'),
+		'maxmem' => wp_num($memory, 'total')
+	),
+	'guests'  => $guests,
+	'storage' => $storage
+));

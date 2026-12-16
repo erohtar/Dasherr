@@ -1,46 +1,42 @@
 <?php
-header('Content-Type: application/json');
+/*
+ * pfsense-widget.php - WAN status, traffic counters and DNS server from pfSense.
+ *
+ * Needs the pfSense REST API package, v2:
+ *   https://github.com/jaredhendrickson13/pfsense-api
+ *
+ * URL and API key come from secrets.php, see widget_proxy.php.
+ */
 
-$requestBody = file_get_contents("php://input");
-$data = json_decode($requestBody, true);
+require_once __DIR__ . '/widget_proxy.php';
 
-// Check if required parameters are provided
-if (!isset($data['url'], $data['xapikey'])) {
-    echo json_encode(["error" => "Missing required parameters"]);
-    http_response_code(400);
-    exit;
+$conf   = wp_secret('pfsense', array('url', 'apikey'));
+$header = 'X-API-Key: ' . $conf['apikey'];
+
+$interfaces = wp_get($conf, '/api/v2/status/interfaces?limit=0&offset=0', $header);
+$dns        = wp_get($conf, '/api/v2/system/dns', $header);
+
+$wan = null;
+foreach ($interfaces as $i) {
+	if (isset($i['descr']) && $i['descr'] === 'WAN') {
+		$wan = $i;
+		break;
+	}
+}
+if ($wan === null) {
+	wp_fail(404, 'No interface named WAN.', 'pfsense: no interface with descr WAN');
 }
 
-$url = rtrim($data['url'], '/');
-$xapikey = $data['xapikey'];
+$servers = isset($dns['dnsserver']) && is_array($dns['dnsserver']) ? array_values($dns['dnsserver']) : array();
 
-// pfSense API endpoints
-$endpoints = [
-    "interfaceStatus" => "$url/api/v2/status/interfaces?limit=0&offset=0",
-    "dns" => "$url/api/v2/system/dns"
-];
-
-$results = [];
-
-// Fetch data from each endpoint
-foreach ($endpoints as $key => $apiUrl) {
-    $ch = curl_init($apiUrl);
-    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-    curl_setopt($ch, CURLOPT_HTTPHEADER, [
-        "x-api-key: $xapikey",
-        "Content-Type: application/json"
-    ]);
-
-    $response = curl_exec($ch);
-    $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    $error = curl_error($ch);
-    curl_close($ch);
-
-    if ($httpCode == 200) {
-        $results[$key] = json_decode($response, true)['data'] ?? ["error" => "Invalid JSON response"];
-    } else {
-        $results[$key] = ["error" => "Failed to fetch $key (HTTP $httpCode, $error)"];
-    }
-}
-
-echo json_encode($results, JSON_PRETTY_PRINT);
+echo json_encode(array(
+	'ok'  => true,
+	'wan' => array(
+		'ip'       => wp_str($wan, 'ipaddr'),
+		'status'   => wp_str($wan, 'status'),
+		//running totals - the widget works out the rate between two refreshes
+		'inbytes'  => wp_num($wan, 'inbytes'),
+		'outbytes' => wp_num($wan, 'outbytes')
+	),
+	'dns' => wp_str($servers, 0)
+));

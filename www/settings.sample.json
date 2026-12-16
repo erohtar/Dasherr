@@ -2,38 +2,59 @@
 	"page": {
 		"title": "Dasherr",
 		"theme": "Onedark",
-		"openTab": "new"
+		"openTab": "new",
+		"uptimeStatus": "uptime/status.json"
 	},
 	"widgets": [
 		{
-			"disable": 0,
-			"name": "Dasher VM",
+			"disable": 1,
+			"name": "Uptime",
+			"type": "uptime",
+			"info": "Up/down summary from monitor/uptime.sh - click the title for the full status page. See monitor/README.md",
+			"settings": {
+				"refreshMs": 60000
+			}
+		},
+		{
+			"disable": 1,
+			"name": "Server",
+			"type": "beszel",
+			"info": "Live stats from a Beszel hub. Needs include/secrets.php - see include/secrets.sample.php",
+			"settings": {
+				"secret": "beszel",
+				"system": "homeserver",
+				"refreshMs": 10000
+			}
+		},
+		{
+			"disable": 1,
+			"name": "Glances",
 			"type": "glances",
+			"info": "Superseded by the beszel widget for most setups, but still fully supported",
 			"settings": {
 				"url": "http://homeserver:61208/",
 				"refreshMs": 5000
 			}
 		},
 		{
-			"disable": 0,
-			"name": "PVE",
+			"disable": 1,
+			"name": "Proxmox",
 			"type": "proxmox",
+			"info": "Node, VM and storage usage. Needs include/secrets.php - see include/secrets.sample.php",
 			"settings": {
-				"url": "https://homeserver:8006",
-				"refreshMs": 31000,
+				"secret": "proxmox",
 				"node": "pve",
-				"token": "user@realm!tokenname=token" // Privileges: Sys.Audit, Pool.Audit, VM.Audit, Datastore.Audit
+				"refreshMs": 30000
 			}
-		}
-		,
+		},
 		{
-			"disable": 0,
+			"disable": 1,
 			"name": "pfSense",
-			"type": "pfsense", // requires https://github.com/jaredhendrickson13/pfsense-api
+			"type": "pfsense",
+			"info": "WAN status and bandwidth. Needs include/secrets.php - see include/secrets.sample.php",
 			"settings": {
-				"url": "https://homeserver:443",
-				"refreshMs": 35000,
-				"xapikey": "***"
+				"secret": "pfsense",
+				"refreshMs": 30000
 			}
 		}
 	],
@@ -43,15 +64,26 @@
 			"info": "Server monitoring services",
 			"tiles": [
 				{
+					"disable": 1,
+					"disableCheck": 1,
+					"openTab": "same",
+					"name": "Uptime",
+					"info": "Status page for monitor/uptime.sh - off by default, since the uptime widget's title already links here. Enable it if you use the monitor without the widget",
+					"url": "uptime.php",
+					"faIcon": "fa fa-wave-square"
+				},
+				{
+					"name": "Beszel",
+					"info": "Lightweight server monitoring with historical data and container stats",
+					"url": "http://homeserver:8090/",
+					"faIcon": "fa fa-microchip"
+				},
+				{
+					"disable": 1,
 					"name": "Glances",
 					"info": "Glances is a cross-platform monitoring tool which aims to present a maximum of information in a minimum of space",
 					"url": "http://homeserver:61208/",
 					"faIcon": "fa fa-microchip"
-				},
-				{
-					"name": "UptimeKuma",
-					"url": "http://homeserver:3001/",
-					"faIcon": "fa fa-wave-square"
 				}
 			]
 		},
@@ -74,7 +106,9 @@
 			"name": "Services",
 			"tiles": [
 				{
+					"monitor": "changedetection",
 					"name": "ChangeDetection",
+					"info": "The 'monitor' key links this tile to a target name in monitor/uptime.conf, so the indicator shows real monitoring rather than a page-load probe",
 					"url": "http://homeserver:5000/",
 					"faIcon": "fa fa-bell"
 				},
@@ -131,7 +165,8 @@
 			"colorPr": "#fffdea",
 			"colorSc": "#5c5c5c",
 			"colorOn": "#1de9b6",
-			"colorOf": "#808080"
+			"colorOf": "#808080",
+			"colorDn": "#e5534b"
 		},
 		"Espresso": {
 			"background": "",
@@ -139,7 +174,8 @@
 			"colorPr": "#d1b59a",
 			"colorSc": "#4e4e4e",
 			"colorOn": "#1de9b6",
-			"colorOf": "#808080"
+			"colorOf": "#808080",
+			"colorDn": "#e5534b"
 		},
 		"Cab": {
 			"background": "",
@@ -147,7 +183,8 @@
 			"colorPr": "#1f1f1f",
 			"colorSc": "#424242",
 			"colorOn": "#1de9b6",
-			"colorOf": "#808080"
+			"colorOf": "#808080",
+			"colorDn": "#cf222e"
 		},
 		"Cloud": {
 			"background": "",
@@ -155,7 +192,8 @@
 			"colorPr": "#35342f",
 			"colorSc": "#37bbe4",
 			"colorOn": "#1de9b6",
-			"colorOf": "#808080"
+			"colorOf": "#808080",
+			"colorDn": "#cf222e"
 		},
 		"Lime": {
 			"background": "",
@@ -163,7 +201,8 @@
 			"colorPr": "#aabbc3",
 			"colorSc": "#aeea00",
 			"colorOn": "#1de9b6",
-			"colorOf": "#808080"
+			"colorOf": "#808080",
+			"colorDn": "#e5534b"
 		},
 		"White": {
 			"background": "",
@@ -171,7 +210,8 @@
 			"colorPr": "#222222",
 			"colorSc": "#dddddd",
 			"colorOn": "#1de9b6",
-			"colorOf": "#808080"
+			"colorOf": "#808080",
+			"colorDn": "#cf222e"
 		},
 		"Tron": {
 			"background": "",
@@ -179,7 +219,8 @@
 			"colorPr": "#effbff",
 			"colorSc": "#6ee2ff",
 			"colorOn": "#1de9b6",
-			"colorOf": "#808080"
+			"colorOf": "#808080",
+			"colorDn": "#e5534b"
 		},
 		"Blues": {
 			"background": "",
@@ -187,7 +228,8 @@
 			"colorPr": "#eff1fc",
 			"colorSc": "#6677eb",
 			"colorOn": "#1de9b6",
-			"colorOf": "#808080"
+			"colorOf": "#808080",
+			"colorDn": "#e5534b"
 		},
 		"Passion": {
 			"background": "",
@@ -195,7 +237,8 @@
 			"colorPr": "#12005e",
 			"colorSc": "#8e24aa",
 			"colorOn": "#8e24aa",
-			"colorOf": "#f5f5f5"
+			"colorOf": "#f5f5f5",
+			"colorDn": "#cf222e"
 		},
 		"Chalk": {
 			"background": "",
@@ -203,7 +246,8 @@
 			"colorPr": "#aabbc3",
 			"colorSc": "#ff869a",
 			"colorOn": "#ff869a",
-			"colorOf": "#263238"
+			"colorOf": "#263238",
+			"colorDn": "#e5534b"
 		},
 		"Paper": {
 			"background": "",
@@ -211,7 +255,8 @@
 			"colorPr": "#4c432e",
 			"colorSc": "#aa9a73",
 			"colorOn": "#1de9b6",
-			"colorOf": "#808080"
+			"colorOf": "#808080",
+			"colorDn": "#cf222e"
 		},
 		"Neon": {
 			"background": "",
@@ -219,7 +264,8 @@
 			"colorPr": "#effbff",
 			"colorSc": "#ea00d9",
 			"colorOn": "#1de9b6",
-			"colorOf": "#808080"
+			"colorOf": "#808080",
+			"colorDn": "#e5534b"
 		},
 		"Pumpkin": {
 			"background": "",
@@ -227,7 +273,8 @@
 			"colorPr": "#effbff",
 			"colorSc": "#ffa500",
 			"colorOn": "#1de9b6",
-			"colorOf": "#808080"
+			"colorOf": "#808080",
+			"colorDn": "#e5534b"
 		},
 		"Onedark": {
 			"background": "",
@@ -235,7 +282,8 @@
 			"colorPr": "#dfd9d6",
 			"colorSc": "#98c379",
 			"colorOn": "#98c379",
-			"colorOf": "#808080"
+			"colorOf": "#808080",
+			"colorDn": "#e5534b"
 		},
 		"Mint": {
 			"background": "",
@@ -243,7 +291,8 @@
 			"colorPr": "#d9d9d9",
 			"colorSc": "#50fbc2",
 			"colorOn": "#1de9b6",
-			"colorOf": "#808080"
+			"colorOf": "#808080",
+			"colorDn": "#e5534b"
 		}
 	}
 }

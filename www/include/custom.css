@@ -1,33 +1,99 @@
+/* Colours come from the active theme in settings.json, published as --dsh-*
+   custom properties on :root by applyTheme() in theming.js. The fallbacks here
+   only matter for the instant before that runs. */
+
 body {
-	background-color: grey;
-	--bs-body-color: white;
+	background-color: var(--dsh-bg, grey);
+	--bs-body-color: var(--dsh-sc, white);
 }
 
+/* Service indicator dots have three states:
+     (no class)  unknown / not checked
+     .is-up      reachable
+     .is-down    confirmed down
+   Down is a hollow ring rather than a red fill on purpose: some themes use a
+   red-ish colorOn (Chalk), where a red dot would be indistinguishable from up.
+   Shape reads correctly at 10px in every theme. */
 .dot {
 	height: 10px;
 	width: 10px;
-	background-color: #808080;
+	box-sizing: border-box;
+	background-color: var(--dsh-of, #808080);
 	border-radius: 50%;
 	margin-top: 12px;
 	margin-right: 5px;
 	float: right;
 }
 
-.dot-green {
-	background-color: #1de9b6;
+.dot.is-up {
+	background-color: var(--dsh-on, #1de9b6);
+}
+
+.dot.is-down {
+	background-color: transparent;
+	border: 3px solid var(--dsh-dn, #e5534b);
 }
 
 .tile {
 	display: block;
 	text-align: left;
 	margin-bottom: 5px;
-	color: white;
+	color: var(--dsh-pr, white);
 }
 
 .iconButton {
 	padding: 5px;
-	color: white;
+	color: var(--dsh-pr, white);
 }
+
+.widget {
+	color: var(--dsh-pr, white);
+}
+
+/* A widget title that leads somewhere (the uptime widget's status page) still
+   has to look like the titles that don't, so it inherits rather than picking up
+   Bootstrap's link colour - the underline on hover is the only tell. */
+.widgetLink {
+	color: inherit;
+	text-decoration: none;
+}
+
+.widgetLink:hover {
+	color: inherit;
+	text-decoration: underline;
+}
+
+/* Proxmox widget */
+.widgetProxmox summary {
+	margin-bottom: 6px;
+}
+
+.pveList {
+	list-style: none;
+	padding-left: 15px;
+}
+
+.pveList .is-off {
+	opacity: 0.6;
+}
+
+.usageBar {
+	display: block;
+	height: 4px;
+	margin: 3px 0;
+	border-radius: 2px;
+	overflow: hidden;
+	background-color: var(--dsh-of, #808080);
+}
+
+.usageBar span {
+	display: block;
+	height: 100%;
+}
+
+.usageBar .is-cpu  { background-color: #4caf50; }
+.usageBar .is-mem  { background-color: #2196f3; }
+.usageBar .is-disk { background-color: #9c27b0; }
 
 #pageTitle {
 	margin-top: 50px;
@@ -41,4 +107,19 @@ body {
 #json-display {
 	border: 1px solid #000;
 	padding: 10px 20px;
+}
+
+/* Editor save feedback - hidden until there is something to say */
+#saveStatus {
+	display: none;
+	margin: 10px 0;
+	padding: 10px 14px;
+	border-radius: 6px;
+	border: 1px solid var(--dsh-sc, #808080);
+	color: var(--dsh-pr, white);
+	white-space: pre-wrap;
+}
+
+#saveStatus.is-error {
+	border-color: var(--dsh-dn, #e5534b);
 }
