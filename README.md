@@ -131,8 +131,21 @@ Superseded by the Beszel widget for most setups, but fully supported.
 Configurable settings:
 - `settings > url` - Service URL (including trailing slash `/`)
 
-Requires Glances 4 (it uses the `api/4` endpoints), and Glances must send CORS
-headers, since the browser calls it directly.
+Works with Glances 4 and 5. The version is detected automatically.
+
+The browser calls Glances directly, so Glances must send CORS headers. Glances 4
+does so by default (since 4.0.8). Glances 5 does not, so add the address you open
+Dasherr at to `glances.conf`, exactly as the browser shows it, including the port
+if there is one:
+
+```
+[outputs]
+cors_origins=http://homeserver
+```
+
+Glances 5 also listens only on `127.0.0.1` by default, except in its Docker image.
+Set `bind_address=0.0.0.0` in the same section if it runs outside Docker. A Glances
+server with a password is not supported.
 
 ```
 "widgets": [

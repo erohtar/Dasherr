@@ -448,10 +448,38 @@ function createWidgetGlances(nW) {
 		+ '</div>');
 }
 
-function refreshWidgetGlances(nW) {
-	const base = (gSettings.widgets[nW].settings || {}).url || '';
+//API version that last answered, per widget
+let glancesApi = {};
 
-	$.getJSON({url: base + 'api/4/quicklook'})
+//Glances 5 serves only api/5 and Glances 4 only api/4. Whichever answered last is
+//tried first, and the other one is the fallback, so upgrading the server does not
+//need a settings change or even a page reload.
+function glancesGet(nW, plugin) {
+	const base = (gSettings.widgets[nW].settings || {}).url || '';
+	const versions = glancesApi[nW] === 4 ? [4, 5] : [5, 4];
+
+	const get = function (version) {
+		return $.getJSON(base + 'api/' + version + '/' + plugin).then(function (result) {
+			glancesApi[nW] = version;
+			return result;
+		});
+	};
+
+	return get(versions[0]).then(null, function () { return get(versions[1]); });
+}
+
+//The list is sorted by label, so its first entry can just as well be a fan or a
+//battery. Early 4.x releases name the type SensorType.CPU_TEMP.
+function glancesTemp(sensors) {
+	const temp = sensors.find(function (s) {
+		return (s.type === 'temperature_core' || s.type === 'SensorType.CPU_TEMP')
+			&& typeof s.value === 'number';
+	});
+	return temp ? temp.value + 'C' : '-';
+}
+
+function refreshWidgetGlances(nW) {
+	glancesGet(nW, 'quicklook')
 		.done(function (result) {
 			setText('cpuPrct' + nW, result.cpu + '%');
 			setText('memPrct' + nW, result.mem + '%');
@@ -462,9 +490,10 @@ function refreshWidgetGlances(nW) {
 			setText('memPrct' + nW, '-');
 		});
 
-	$.getJSON({url: base + 'api/4/sensors'})
+	glancesGet(nW, 'sensors')
 		.done(function (result) {
-			setText('cpuTemp' + nW, (result.length > 0 ? result[0].value + 'C' : '-'));
+			//a plain array in v4, wrapped in an object in v5
+			setText('cpuTemp' + nW, glancesTemp(Array.isArray(result) ? result : result.data || []));
 		})
 		.fail(function () {
 			setText('cpuTemp' + nW, '-');
