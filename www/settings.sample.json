@@ -35,6 +35,27 @@
 				"url": "http://homeserver:61208/",
 				"refreshMs": 5000
 			}
+		},
+		{
+			"disable": 1,
+			"name": "Proxmox",
+			"type": "proxmox",
+			"info": "Node, VM and storage usage. Needs include/secrets.php - see include/secrets.sample.php",
+			"settings": {
+				"secret": "proxmox",
+				"node": "pve",
+				"refreshMs": 30000
+			}
+		},
+		{
+			"disable": 1,
+			"name": "pfSense",
+			"type": "pfsense",
+			"info": "WAN status and bandwidth. Needs include/secrets.php - see include/secrets.sample.php",
+			"settings": {
+				"secret": "pfsense",
+				"refreshMs": 30000
+			}
 		}
 	],
 	"sections": [

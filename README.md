@@ -77,7 +77,7 @@ This is an array of any number of widgets on your dashboard (single or multiple 
 
 These settings apply to every widget type:
 - `name` - (Optional) If set, it'll show a title for this widget
-- `type` - `beszel`, `glances` or `uptime`
+- `type` - `beszel`, `glances`, `uptime`, `proxmox` or `pfsense`
 - `settings > refreshMs` - How many ms to wait before updating
 - `disable` - (Optional) If set to `1`, this widget will not be loaded
 - `info` - (Optional) Any description you'd like to add for this Widget - shows as a tooltip on mouse-hover
@@ -146,6 +146,59 @@ headers, since the browser calls it directly.
 	}
 ]
 ```
+
+#### Proxmox
+Shows CPU and memory of a [Proxmox VE](https://www.proxmox.com) node, and expands
+to list its VMs, containers and storage.
+
+The URL and API token go in the `proxmox` entry of `include/secrets.php`, the same
+way as for Beszel. The token needs the privileges `Sys.Audit`, `VM.Audit`,
+`Datastore.Audit` and `Pool.Audit`. Set `insecure` to `true` there if Proxmox
+still uses its self-signed certificate.
+
+Configurable settings:
+- `settings > node` - Name of the Proxmox node
+- `settings > secret` - Which entry in `include/secrets.php` to use (default `proxmox`)
+
+```
+"widgets": [
+	{
+		"name": "PVE",
+		"type": "proxmox",
+		"settings": {
+			"secret": "proxmox",
+			"node": "pve",
+			"refreshMs": 30000
+		}
+	}
+]
+```
+
+#### pfSense
+Shows WAN address, WAN status, bandwidth and the response time of the first DNS
+server. Needs the [pfSense REST API](https://github.com/jaredhendrickson13/pfsense-api)
+package, v2. The URL and API key go in the `pfsense` entry of `include/secrets.php`.
+
+Configurable settings:
+- `settings > secret` - Which entry in `include/secrets.php` to use (default `pfsense`)
+
+```
+"widgets": [
+	{
+		"name": "pfSense",
+		"type": "pfsense",
+		"settings": {
+			"secret": "pfsense",
+			"refreshMs": 30000
+		}
+	}
+]
+```
+
+If you ran these two widgets from the `main` branch before 1.06.00, move `url`,
+`token` and `xapikey` (now `apikey`) out of `settings.json` and into
+`include/secrets.php`. Replace the tokens too, since anyone who could open the
+dashboard could read them.
 
 ### Sections
 This is an array of any number of individual Sections in your dashboard.

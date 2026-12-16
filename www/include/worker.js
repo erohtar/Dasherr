@@ -12,7 +12,9 @@ let tileDots = [];
 const WIDGETS = {
 	glances: { create: createWidgetGlances, refresh: refreshWidgetGlances, defaultMs: 5000,  minMs: 2000  },
 	beszel:  { create: createWidgetBeszel,  refresh: refreshWidgetBeszel,  defaultMs: 10000, minMs: 2000  },
-	uptime:  { create: createWidgetUptime,  refresh: refreshWidgetUptime,  defaultMs: 60000, minMs: 60000 }
+	uptime:  { create: createWidgetUptime,  refresh: refreshWidgetUptime,  defaultMs: 60000, minMs: 60000 },
+	proxmox: { create: createWidgetProxmox, refresh: refreshWidgetProxmox, defaultMs: 30000, minMs: 5000  },
+	pfsense: { create: createWidgetPfsense, refresh: refreshWidgetPfsense, defaultMs: 30000, minMs: 5000  }
 };
 
 
@@ -141,6 +143,7 @@ function createSections() {
 			let tileLink = document.createElement('a');
 			tileLink.id = 'tile' + thisSec + thisTile;
 			tileLink.href = thisT.url;
+			tileLink.rel = 'noreferrer';
 
 			//check if this tile has a different openTab setting, if not, use the page setting
 			let thisOpenTab;
@@ -396,6 +399,35 @@ function widgetShell(nW, innerHtml, href) {
 	return wgtDiv;
 }
 
+//for text that comes from another service and ends up in innerHTML
+function escapeHtml(value) {
+	return String(value === null || value === undefined ? '' : value)
+		.replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+}
+
+//Widgets with long lines of text do not fit the narrow columns the others use
+function widenWidget(wgtDiv) {
+	wgtDiv.classList.add('col-12', 'col-md-6', 'col-lg-4', 'col-xl-3');
+}
+
+//POST to one of the include/*-widget.php endpoints, resolving only on success
+function fetchWidget(endpoint, fields) {
+	const body = new FormData();
+	Object.keys(fields).forEach(function (k) { body.append(k, fields[k] || ''); });
+
+	return fetch('include/' + endpoint, { method: 'POST', body: body })
+		.then(function (response) {
+			//a failure carries its reason as JSON too, so parse before judging
+			return response.json().catch(function () {
+				throw new Error('HTTP ' + response.status);
+			});
+		})
+		.then(function (result) {
+			if (!result.ok) throw new Error(result.error || 'no data');
+			return result;
+		});
+}
+
 function widgetRow(icon, id) {
 	return '<div class="row">'
 		+ '<span class="col-2"><i class="' + icon + '"></i></span>'
@@ -538,4 +570,133 @@ function refreshWidgetUptime(nW) {
 		setText('uptDown' + nW, '-');
 		setRowVisible('uptDown' + nW, true);
 	});
+}
+
+//--- proxmox -----------------------------------------------------------------
+//Goes through include/proxmox-widget.php, for the same reason beszel does.
+
+function createWidgetProxmox(nW) {
+	widenWidget(widgetShell(nW,
+		  '<div class="widget widgetProxmox">'
+		+ '<details><summary><span id="pveNode' + nW + '">-</span></summary>'
+		+ '<ul class="pveList" id="pveGuests' + nW + '"></ul></details>'
+		+ '<details><summary><span id="pveStore' + nW + '">-</span></summary>'
+		+ '<ul class="pveList" id="pveStores' + nW + '"></ul></details>'
+		+ '</div>'));
+}
+
+function usedPct(used, total) {
+	return total > 0 ? Math.min(100, used / total * 100) : 0;
+}
+
+function usageBar(kind, pct) {
+	return '<span class="usageBar"><span class="is-' + kind + '" style="width:' + pct.toFixed(1) + '%"></span></span>';
+}
+
+function cpuMemUsage(item) {
+	const cpu = Math.min(100, (item.cpu || 0) * 100);
+	const mem = usedPct(item.mem || 0, item.maxmem);
+
+	return '<i class="fa fa-microchip"></i> ' + cpu.toFixed(1) + '% '
+		+ '<i class="fa fa-memory"></i> ' + ((item.mem || 0) / 1073741824).toFixed(1) + ' GB'
+		+ usageBar('cpu', cpu) + usageBar('mem', mem);
+}
+
+function refreshWidgetProxmox(nW) {
+	const settings = gSettings.widgets[nW].settings || {};
+
+	//only the contents of the <details> are replaced, so an open list stays open
+	const setHtml = function (id, html) {
+		document.getElementById(id + nW).innerHTML = html;
+	};
+	const storageLine = function (label, used, total) {
+		const pct = usedPct(used, total);
+		return '<i class="fa fa-hard-drive"></i> ' + label + (used / 1073741824).toFixed(1)
+			+ ' GB (' + pct.toFixed(1) + '%)' + usageBar('disk', pct);
+	};
+
+	fetchWidget('proxmox-widget.php', { secret: settings.secret, node: settings.node })
+		.then(function (result) {
+			setHtml('pveNode', cpuMemUsage(result.node));
+			setHtml('pveGuests', result.guests.map(function (g) {
+				const off = g.status && g.status !== 'running';
+				return '<li' + (off ? ' class="is-off"' : '') + '>'
+					+ '<b>' + g.id + ' - ' + escapeHtml(g.name) + (g.type === 'lxc' ? ' (LXC)' : '') + '</b><br>'
+					+ (off ? escapeHtml(g.status) : cpuMemUsage(g)) + '</li>';
+			}).join(''));
+
+			let used = 0, total = 0;
+			result.storage.forEach(function (s) { used += s.used || 0; total += s.total || 0; });
+			setHtml('pveStore', storageLine('', used, total));
+			setHtml('pveStores', result.storage.map(function (s) {
+				return '<li>' + storageLine(escapeHtml(s.name) + ' - ', s.used || 0, s.total || 0) + '</li>';
+			}).join(''));
+		})
+		.catch(function (e) {
+			console.warn('Dasherr: proxmox widget - ' + e.message);
+			setHtml('pveNode', '-');
+			setHtml('pveGuests', '');
+			setHtml('pveStore', '-');
+			setHtml('pveStores', '');
+		});
+}
+
+//--- pfsense -----------------------------------------------------------------
+
+//previous byte counters per widget, to turn running totals into a rate
+let pfsenseLast = {};
+
+function createWidgetPfsense(nW) {
+	widenWidget(widgetShell(nW,
+		  '<div class="widget widgetPfsense">'
+		+ widgetRow('fa fa-globe',  'pfsIp'     + nW)
+		+ widgetRow('fa fa-signal', 'pfsStatus' + nW)
+		+ widgetRow('fa fa-gauge',  'pfsRate'   + nW)
+		+ widgetRow('fa fa-clock',  'pfsPing'   + nW)
+		+ '</div>'));
+}
+
+function refreshWidgetPfsense(nW) {
+	const settings = gSettings.widgets[nW].settings || {};
+
+	fetchWidget('pfsense-widget.php', { secret: settings.secret })
+		.then(function (result) {
+			const wan = result.wan;
+			setText('pfsIp' + nW, wan.ip || '-');
+			setText('pfsStatus' + nW, wan.status || '-');
+
+			//The first refresh has nothing to compare with, and the counters go back
+			//to zero when the firewall restarts. Neither gives a meaningful rate.
+			const now = { time: Date.now(), inb: wan.inbytes, outb: wan.outbytes };
+			const last = pfsenseLast[nW];
+			pfsenseLast[nW] = now;
+
+			if (last && now.time > last.time && now.inb >= last.inb && now.outb >= last.outb) {
+				const mbit = bytes => (bytes * 8 / 1000 / (now.time - last.time)).toFixed(2);
+				setText('pfsRate' + nW, mbit(now.inb - last.inb) + ' / ' + mbit(now.outb - last.outb) + ' Mbit/s');
+			} else {
+				setText('pfsRate' + nW, '-');
+			}
+
+			pingDns(nW, result.dns || '1.1.1.1');
+		})
+		.catch(function (e) {
+			console.warn('Dasherr: pfsense widget - ' + e.message);
+			['pfsIp', 'pfsStatus', 'pfsRate', 'pfsPing'].forEach(function (id) { setText(id + nW, '-'); });
+			delete pfsenseLast[nW];
+		});
+}
+
+//Time for this browser to reach the DNS server over https. Only works for servers
+//that also answer there, as the big public resolvers do.
+function pingDns(nW, server) {
+	const abort = new AbortController();
+	const timer = setTimeout(() => abort.abort(), 5000);
+	const start = performance.now();
+
+	fetch('https://' + (server.includes(':') ? '[' + server + ']' : server),
+		{ mode: 'no-cors', cache: 'no-store', signal: abort.signal })
+		.then(function () { setText('pfsPing' + nW, Math.round(performance.now() - start) + ' ms'); })
+		.catch(function () { setText('pfsPing' + nW, 'timeout'); })
+		.finally(function () { clearTimeout(timer); });
 }

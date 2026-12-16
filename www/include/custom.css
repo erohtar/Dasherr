@@ -63,6 +63,38 @@ body {
 	text-decoration: underline;
 }
 
+/* Proxmox widget */
+.widgetProxmox summary {
+	margin-bottom: 6px;
+}
+
+.pveList {
+	list-style: none;
+	padding-left: 15px;
+}
+
+.pveList .is-off {
+	opacity: 0.6;
+}
+
+.usageBar {
+	display: block;
+	height: 4px;
+	margin: 3px 0;
+	border-radius: 2px;
+	overflow: hidden;
+	background-color: var(--dsh-of, #808080);
+}
+
+.usageBar span {
+	display: block;
+	height: 100%;
+}
+
+.usageBar .is-cpu  { background-color: #4caf50; }
+.usageBar .is-mem  { background-color: #2196f3; }
+.usageBar .is-disk { background-color: #9c27b0; }
+
 #pageTitle {
 	margin-top: 50px;
 }
