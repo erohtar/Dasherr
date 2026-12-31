@@ -36,6 +36,8 @@
 
 		const xhr = new XMLHttpRequest();
 		xhr.open('POST', 'include/save_settings.php', true);
+		//save_settings.php refuses saves without this - see the comment there
+		xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
 
 		xhr.onload = function () {
 			let body = {};

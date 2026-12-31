@@ -24,7 +24,7 @@ window.onload = function() {
 
 	//page settings
 	document.title = gSettings.page.title;
-	document.getElementById('pageTitle').innerHTML = gSettings.page.title;
+	document.getElementById('pageTitle').textContent = gSettings.page.title;
 
 	createWidgets();
 
@@ -105,7 +105,7 @@ function createSections() {
 			secTitle.setAttribute("data-bs-title", sections[n1].info);
 		}
 
-		secTitle.innerHTML = thisSec + '<hr>';
+		secTitle.append(thisSec, document.createElement('hr'));
 
 		secDiv.appendChild(secTitle);
 
@@ -202,7 +202,7 @@ function createSections() {
 				tileLink.appendChild(tileIcon);
 			}
 
-			tileLink.innerHTML = tileLink.innerHTML + thisTile;
+			tileLink.append(thisTile);
 		}
 	}
 }
@@ -389,8 +389,8 @@ function widgetShell(nW, innerHtml, href) {
 	//dashboard does not need a tile pointing at the same place.
 	const wgtName = gSettings.widgets[nW].name;
 	const wgtLabel = (wgtName && href)
-		? '<a class="widgetLink" href="' + href + '">' + wgtName + '</a>'
-		: wgtName;
+		? '<a class="widgetLink" href="' + escapeHtml(href) + '">' + escapeHtml(wgtName) + '</a>'
+		: escapeHtml(wgtName);
 
 	wgtDiv.innerHTML = (wgtName ? '<h7>' + wgtLabel + '</h7><hr>' : '')
 		+ innerHtml;
@@ -399,7 +399,7 @@ function widgetShell(nW, innerHtml, href) {
 	return wgtDiv;
 }
 
-//for text that comes from another service and ends up in innerHTML
+//for text from the settings file or another service that ends up in innerHTML
 function escapeHtml(value) {
 	return String(value === null || value === undefined ? '' : value)
 		.replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');

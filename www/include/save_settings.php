@@ -49,6 +49,15 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 	fail(405, 'This endpoint only accepts POST.');
 }
 
+/* Any website can make a visitor's browser POST a form here. It cannot add a custom
+   header without the browser asking this server first (a CORS preflight), and that
+   is refused by the POST check above. So the header proves the save came from
+   Dasherr's own editor. Unlike comparing Origin with Host, this keeps working behind
+   a reverse proxy that rewrites Host. */
+if (!isset($_SERVER['HTTP_X_REQUESTED_WITH']) || $_SERVER['HTTP_X_REQUESTED_WITH'] !== 'XMLHttpRequest') {
+	fail(403, 'This save did not come from the Dasherr editor. If it did, reload the page and try again.');
+}
+
 if (!isset($_POST['data']) || $_POST['data'] === '') {
 	fail(400, 'No settings data was submitted.');
 }
