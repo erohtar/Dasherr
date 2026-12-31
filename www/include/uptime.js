@@ -80,7 +80,7 @@
 				+ '<div class="up-spec">' + esc(t.type) + ' ' + esc(t.spec) + '</div>'
 				+ '<div class="up-bar" title="last 24h · ' + esc(title) + '">' + beads + '</div>'
 				+ '<div class="up-meta">'
-					+ '<span><b>' + (t.last_latency_ms || 0) + 'ms</b> · ' + sinceLbl + since + '</span>'
+					+ '<span><b>' + esc(t.last_latency_ms || 0) + 'ms</b> · ' + sinceLbl + since + '</span>'
 					+ '<span>7d ' + fmtPct(t.uptime_7d) + ' · 30d ' + fmtPct(t.uptime_30d) + '</span>'
 				+ '</div>'
 			+ '</div>';

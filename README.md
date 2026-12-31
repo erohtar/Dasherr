@@ -345,6 +345,7 @@ This file could group a different set of services (a self-hosted cloud instance,
 
 Usage:
 - Put the alternate settings file in Dasherr's root folder and put its name in `s` url parameter.
+- The file must be named `settings*.json` (for example `settings.sh.json`). Any other name, path or URL is ignored and `settings.json` is loaded instead.
 
 See `settings.sample.json` for usage example, it loads `settings.sh.json` via `index.php?s=settings.sh.json`
 
