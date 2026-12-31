@@ -133,17 +133,21 @@ Configurable settings:
 
 Works with Glances 4 and 5. The version is detected automatically.
 
-The browser calls Glances directly, so Glances must send CORS headers. Glances 4
-does so by default (since 4.0.8). Glances 5 does not, so add the address you open
-Dasherr at to `glances.conf`, exactly as the browser shows it, including the port
-if there is one:
+Your webserver reads Glances and passes the numbers to the browser, so Glances needs
+no CORS setup. This needs the PHP cURL extension, like the online check does.
+
+If the webserver cannot reach Glances, the browser tries directly instead. That is
+common under Docker, where a name like `homeserver` may not resolve inside the
+container. An IP address in `url` usually fixes it. The direct route only works if
+Glances sends CORS headers: Glances 4 does by default (since 4.0.8), Glances 5 needs
+the address you open Dasherr at in `glances.conf`, including the port if there is one:
 
 ```
 [outputs]
 cors_origins=http://homeserver
 ```
 
-Glances 5 also listens only on `127.0.0.1` by default, except in its Docker image.
+Glances 5 listens only on `127.0.0.1` by default, except in its Docker image.
 Set `bind_address=0.0.0.0` in the same section if it runs outside Docker. A Glances
 server with a password is not supported.
 

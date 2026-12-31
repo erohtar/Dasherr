@@ -448,24 +448,49 @@ function createWidgetGlances(nW) {
 		+ '</div>');
 }
 
-//API version that last answered, per widget
+//What worked last time, per widget: the API version, and the route to Glances
 let glancesApi = {};
+let glancesViaBrowser = {};
+let glancesBusy = {};
 
-//Glances 5 serves only api/5 and Glances 4 only api/4. Whichever answered last is
-//tried first, and the other one is the fallback, so upgrading the server does not
-//need a settings change or even a page reload.
-function glancesGet(nW, plugin) {
+//Preferred route: include/glances-widget.php asks Glances. No CORS involved, which
+//matters because Glances 5 allows no cross-origin reads by default.
+function glancesFromServer(nW) {
+	return fetchWidget('glances-widget.php', {
+		s: settingsFile,
+		widget: String(nW),
+		api: String(glancesApi[nW] || '')
+	}).then(function (result) {
+		glancesApi[nW] = result.api;
+		glancesViaBrowser[nW] = false;
+		return result;
+	});
+}
+
+//Fallback: the browser asks Glances itself. Covers a webserver that cannot reach
+//Glances (container DNS, usually) and one that has no PHP.
+async function glancesFromBrowser(nW) {
 	const base = (gSettings.widgets[nW].settings || {}).url || '';
-	const versions = glancesApi[nW] === 4 ? [4, 5] : [5, 4];
+	const get = (version, plugin) => Promise.resolve(
+		$.ajax({ url: base + 'api/' + version + '/' + plugin, dataType: 'json', timeout: 8000 })
+	).catch(() => null);
 
-	const get = function (version) {
-		return $.getJSON(base + 'api/' + version + '/' + plugin).then(function (result) {
+	//Glances 5 serves only api/5 and Glances 4 only api/4
+	for (const version of (glancesApi[nW] === 4 ? [4, 5] : [5, 4])) {
+		const [quicklook, sensors] = await Promise.all([get(version, 'quicklook'), get(version, 'sensors')]);
+
+		//either plugin can be switched off in Glances, so one answer is enough
+		if (quicklook || sensors) {
 			glancesApi[nW] = version;
-			return result;
-		});
-	};
-
-	return get(versions[0]).then(null, function () { return get(versions[1]); });
+			glancesViaBrowser[nW] = true;
+			//the sensors are a plain array in v4, wrapped in an object in v5
+			return {
+				quicklook: quicklook,
+				sensors: Array.isArray(sensors) ? sensors : (sensors && sensors.data) || []
+			};
+		}
+	}
+	throw new Error('no answer from Glances');
 }
 
 //The list is sorted by label, so its first entry can just as well be a fan or a
@@ -479,25 +504,30 @@ function glancesTemp(sensors) {
 }
 
 function refreshWidgetGlances(nW) {
-	glancesGet(nW, 'quicklook')
-		.done(function (result) {
-			setText('cpuPrct' + nW, result.cpu + '%');
-			setText('memPrct' + nW, result.mem + '%');
-		})
-		.fail(function () {
-			//an unreachable host should read as "no data", not as a blank widget
-			setText('cpuPrct' + nW, '-');
-			setText('memPrct' + nW, '-');
-		});
+	//an unreachable host can take longer to fail than the refresh interval
+	if (glancesBusy[nW]) return;
+	glancesBusy[nW] = true;
 
-	glancesGet(nW, 'sensors')
-		.done(function (result) {
-			//a plain array in v4, wrapped in an object in v5
-			setText('cpuTemp' + nW, glancesTemp(Array.isArray(result) ? result : result.data || []));
+	//Whichever route worked last goes first and the other one is the fallback, so a
+	//server or settings change is picked up without reloading the page.
+	const routes = glancesViaBrowser[nW]
+		? [glancesFromBrowser, glancesFromServer]
+		: [glancesFromServer, glancesFromBrowser];
+	const percent = v => typeof v === 'number' ? v + '%' : '-';
+
+	routes[0](nW)
+		.catch(() => routes[1](nW))
+		.catch(function () {
+			//an unreachable host should read as "no data", not as a blank widget
+			return { quicklook: null, sensors: [] };
 		})
-		.fail(function () {
-			setText('cpuTemp' + nW, '-');
-		});
+		.then(function (result) {
+			const quicklook = result.quicklook || {};
+			setText('cpuPrct' + nW, percent(quicklook.cpu));
+			setText('memPrct' + nW, percent(quicklook.mem));
+			setText('cpuTemp' + nW, glancesTemp(result.sensors));
+		})
+		.finally(function () { glancesBusy[nW] = false; });
 }
 
 //--- beszel ------------------------------------------------------------------
