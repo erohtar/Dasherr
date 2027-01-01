@@ -193,7 +193,7 @@ Configurable settings:
 
 #### pfSense
 Shows WAN address, WAN status, bandwidth and the response time of the first DNS
-server. Needs the [pfSense REST API](https://github.com/jaredhendrickson13/pfsense-api)
+server. Needs the [pfSense REST API](https://github.com/pfrest/pfSense-pkg-RESTAPI)
 package, v2. The URL and API key go in the `pfsense` entry of `include/secrets.php`.
 
 Configurable settings:
